@@ -1,0 +1,12 @@
+{
+  "status": "diagnostic",
+  "job_dir": "/Users/dtroncoso/Desktop/resumen2/videos/youtube-upload-diagnostic/youtube-job",
+  "purpose": "Verify that a harmless private upload survives YouTube processing",
+  "youtube_id": "hUCtMR4gIW0",
+  "youtube_url": "https://youtu.be/hUCtMR4gIW0",
+  "youtube_privacy_status": "private",
+  "youtube_thumbnail_status": "not_requested",
+  "youtube_uploaded_video": "/Users/dtroncoso/Desktop/resumen2/videos/youtube-upload-diagnostic/youtube-job/video/final-synced.mp4",
+  "youtube_upload_status": "processed",
+  "youtube_processing_status": "succeeded"
+}

@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools>=75", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "resumen2"
+version = "0.1.0"
+description = "Pipeline para traducir, relatar, editar y publicar videos de resumen."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "google-api-python-client>=2.160,<3",
+  "google-auth-httplib2>=0.2,<1",
+  "google-auth-oauthlib>=1.2,<2",
+  "groq>=0.31,<1",
+  "openai>=1.100,<3",
+  "Pillow>=11,<13",
+  "python-dotenv>=1.0,<2",
+  "rembg[cpu]>=2.0.76,<3",
+  "requests>=2.32,<3",
+  "static-ffmpeg>=3,<4",
+  "yt-dlp[default]>=2025.6.30",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.3,<10",
+  "ruff>=0.12,<1",
+]
+
+[project.scripts]
+resumen2 = "resumen2.cli:main"
+resumen2-sync = "resumen2.sync:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]

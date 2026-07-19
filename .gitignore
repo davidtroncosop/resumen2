@@ -1,0 +1,15 @@
+.DS_Store
+.env
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+output/
+client_secrets.json
+.youtube_token.json
+*.part
+*.ytdl
+

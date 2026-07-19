@@ -1,0 +1,16 @@
+Use case: compositing
+Asset type: 16:9 YouTube anime recap thumbnail base, without typography
+
+Input images:
+- Image 1 is the edit target and exact composition guide. Preserve its 16:9 framing: the red-haired young woman is large on the left, the dark-haired young man is on the right, and the monster is centered behind them. Remove the existing word and arrow completely.
+- Image 2 is the identity, hair, outfit, and anime-linework reference for the dark-haired young man.
+- Image 3 is the identity, hair, outfit, and anime-linework reference for the red-haired young woman.
+- Image 4 is the exact monster and supernatural blue background reference.
+
+Primary request: Rebuild Image 1 as one naturally integrated anime frame rather than pasted cutouts. Preserve the exact identities, recognizable facial features, hairstyles, clothing, character count, monster design, and overall left/right composition from the references. Harmonize edge softness, shared cyan and magenta rim lighting, shadows, contrast, color grade, scale, and depth of field.
+
+Facial expressions: Make both human expressions substantially more exaggerated and click-worthy while remaining faithful to their identities and anime style. The young man must look visibly shocked, intimidated, and vulnerable: wider eyes, raised eyebrows, and a small tense open mouth. The red-haired young woman must look intensely alarmed and urgent: wider eyes, stronger brows, and an expressive open mouth. Keep them appealing, readable at mobile-thumbnail size, and not grotesque.
+
+Composition: Keep the woman large on the left, the man on the right, and the monster centered behind them. Both faces must be large, unobstructed, and fully inside the frame. Create convincing foreground overlap and coherent shared lighting. Preserve negative space in the upper-right area for later typography and a directional arrow.
+
+Constraints: No text, letters, numbers, arrows, logos, subtitles, captions, borders, frames, watermarks, signatures, extra people, duplicate faces, extra limbs, changed outfits, photorealism, or 3D rendering. Do not crop through either face. Do not replace the characters with newly designed characters. Do not soften facial details into generic faces.

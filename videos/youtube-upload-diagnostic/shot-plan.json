@@ -1,0 +1,114 @@
+{
+  "category": "kinetic-type",
+  "duration_s": 4,
+  "fps": 30,
+  "canvas": {
+    "w": 1920,
+    "h": 1080,
+    "aspect": "16:9"
+  },
+  "style": "Dark technical diagnostic card with restrained terminal UI cues, crisp geometry, high contrast, generous safe margins, and a single neon-green status accent. No decorative imagery, no visual noise, and no implication of a public or production upload.",
+  "palette": [
+    "#07110C",
+    "#0D1A14",
+    "#F2FFF7",
+    "#7FAE91",
+    "#39FF88"
+  ],
+  "font": "IBM Plex Mono",
+  "beats": [
+    6,
+    24,
+    31,
+    52,
+    80,
+    108
+  ],
+  "export": "mp4",
+  "asset_needs": [],
+  "shot_brief": "A compact private-upload diagnostic opens with RESUMEN2 decoding cleanly into place, advances to the explicit YOUTUBE API TEST label, and resolves on PRIVATE UPLOAD with a solid green status bar. The dominant motion idea is a precise left-to-right terminal scan that reveals and confirms each state; at 2.67 seconds, the single pattern interrupt is the status bar changing from an outline to a solid fill.",
+  "block": "caption-matrix-decode",
+  "customize": {
+    "copy": [
+      "RESUMEN2",
+      "YOUTUBE API TEST",
+      "PRIVATE UPLOAD"
+    ],
+    "emphasis_words": [
+      "RESUMEN2",
+      "API",
+      "TEST",
+      "PRIVATE"
+    ],
+    "palette": {
+      "background": "#07110C",
+      "panel": "#0D1A14",
+      "text": "#F2FFF7",
+      "muted": "#7FAE91",
+      "accent": "#39FF88"
+    },
+    "font": "IBM Plex Mono",
+    "font_weights": {
+      "primary": 700,
+      "secondary": 400
+    },
+    "layout": "Centered 16:9 hero frame inside 12% horizontal and 14% vertical safe zones; one line at a time; RESUMEN2 at 184px, YOUTUBE API TEST at 112px, and PRIVATE UPLOAD at 132px. Keep all text fully opaque and unobstructed during holds.",
+    "motion_motif": "Restrained terminal scan: an 8-frame matrix decode resolves immediately into sharp text, followed by a thin left-to-right underline sweep. No persistent glyph noise, glitch, shake, particles, camera motion, or background animation.",
+    "pattern_interrupt": "At frame 80, change only the status bar from a 1px green outline to a solid green fill as PRIVATE UPLOAD enters.",
+    "beat_unit": "frames",
+    "audio": "none"
+  },
+  "content": {
+    "scenes": [
+      {
+        "id": "hook",
+        "start": 0,
+        "end": 0.8,
+        "text": "RESUMEN2",
+        "emphasis_words": [
+          "RESUMEN2"
+        ],
+        "emotion": "precise and immediate",
+        "motion": "8-frame matrix decode into crisp text, then underline_sweep; hold readable for at least 0.4 seconds; fade_out",
+        "beats": [
+          6,
+          18
+        ]
+      },
+      {
+        "id": "build-punch",
+        "start": 0.8,
+        "end": 2.6667,
+        "text": "YOUTUBE API TEST",
+        "emphasis_words": [
+          "API",
+          "TEST"
+        ],
+        "emotion": "controlled diagnostic confidence",
+        "motion": "word_reveal from left with minimal vertical travel; color_shift API to accent and one restrained scale_pulse on TEST; underline_sweep; slide_out",
+        "beats": [
+          31,
+          42,
+          52,
+          72
+        ]
+      },
+      {
+        "id": "resolve",
+        "start": 2.6667,
+        "end": 4,
+        "text": "PRIVATE UPLOAD",
+        "emphasis_words": [
+          "PRIVATE"
+        ],
+        "emotion": "clear, safe confirmation",
+        "motion": "slide_bottom with 32px travel; status bar_wipe switches from outline to solid; subtle glow on PRIVATE; hold_breath; fade_out over the final 0.25 seconds",
+        "beats": [
+          80,
+          92,
+          108
+        ]
+      }
+    ]
+  }
+}

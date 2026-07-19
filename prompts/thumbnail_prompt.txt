@@ -1,0 +1,18 @@
+Create a bold, high-click-through 16:9 YouTube thumbnail for an English anime recap.
+
+Story/title context: {title}
+Internal series context (never print this name): {anime_name}
+Thumbnail hook to render exactly once in large uppercase letters: {hook}
+Variant direction: {variant}; make this composition visibly different from other variants.
+
+Use the supplied contact sheet only as loose visual and story context. Build one coherent cinematic
+scene, not a collage. Use a single dominant hero, one clear threat or transformation, a dramatic
+close-up, strong rim lighting, deep shadows, saturated red/gold/blue accents, and generous negative
+space around the short hook. Keep all important content inside safe margins. The result must remain
+clear when viewed at phone-thumbnail size. Do not render the title, series name, episode number,
+platform UI, borders, extra captions, tiny text, logos, watermarks, or signatures.
+
+{copyright_rule}
+
+Transcript context:
+{summary}

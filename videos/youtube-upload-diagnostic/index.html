@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>YouTube Upload Diagnostic</title>
+    <style>
+      @font-face {
+        font-family: "IBM Plex Mono";
+        src: url("./assets/fonts/ibm-plex-mono-latin-400.woff2") format("woff2");
+        font-style: normal;
+        font-weight: 400;
+        font-display: block;
+      }
+
+      @font-face {
+        font-family: "IBM Plex Mono";
+        src: url("./assets/fonts/ibm-plex-mono-latin-700.woff2") format("woff2");
+        font-style: normal;
+        font-weight: 700;
+        font-display: block;
+      }
+
+      :root {
+        --background: #07110c;
+        --panel: #0d1a14;
+        --text: #f2fff7;
+        --muted: #7fae91;
+        --accent: #39ff88;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        margin: 0;
+        overflow: hidden;
+        background: var(--background);
+      }
+
+      body {
+        font-family: "IBM Plex Mono", monospace;
+        color: var(--text);
+      }
+
+      #stage {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+      }
+
+      #diagnostic-clip {
+        position: absolute;
+        inset: 0;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+      }
+
+      .frame-fill {
+        position: absolute;
+        inset: 0;
+        background: var(--background);
+      }
+
+      .safe-shell {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        width: 100%;
+        height: 100%;
+        padding: 151px 230px;
+      }
+
+      .diagnostic-panel {
+        position: relative;
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        align-items: stretch;
+        justify-content: center;
+        min-width: 0;
+        min-height: 0;
+        padding: 92px;
+        border: 1px solid var(--muted);
+        background: var(--panel);
+      }
+
+      .corner {
+        position: absolute;
+        width: 34px;
+        height: 34px;
+        border-color: var(--accent);
+        opacity: 0.76;
+      }
+
+      .corner-nw {
+        top: -1px;
+        left: -1px;
+        border-top: 3px solid;
+        border-left: 3px solid;
+      }
+
+      .corner-ne {
+        top: -1px;
+        right: -1px;
+        border-top: 3px solid;
+        border-right: 3px solid;
+      }
+
+      .corner-sw {
+        bottom: -1px;
+        left: -1px;
+        border-bottom: 3px solid;
+        border-left: 3px solid;
+      }
+
+      .corner-se {
+        right: -1px;
+        bottom: -1px;
+        border-right: 3px solid;
+        border-bottom: 3px solid;
+      }
+
+      .copy-stage {
+        display: grid;
+        width: 100%;
+        min-height: 360px;
+        place-items: center;
+      }
+
+      .scene {
+        grid-area: 1 / 1;
+        display: flex;
+        width: 100%;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 32px;
+        opacity: 0;
+      }
+
+      .copy-line {
+        display: flex;
+        align-items: baseline;
+        justify-content: center;
+        width: 100%;
+        white-space: nowrap;
+        font-weight: 700;
+        line-height: 0.94;
+        letter-spacing: -0.045em;
+      }
+
+      .copy-word {
+        display: inline-block;
+      }
+
+      .word-gap {
+        width: 0.62em;
+        flex: 0 0 0.62em;
+      }
+
+      #hook-line {
+        position: relative;
+        display: grid;
+        width: 100%;
+        min-height: 184px;
+        place-items: center;
+        font-size: 184px;
+      }
+
+      .decode-token {
+        grid-area: 1 / 1;
+        display: block;
+        color: var(--text);
+        opacity: 0;
+      }
+
+      .decode-token.scramble {
+        color: var(--accent);
+      }
+
+      #build-line {
+        font-size: 112px;
+      }
+
+      #resolve-line {
+        font-size: 132px;
+      }
+
+      .accent-word {
+        color: var(--accent);
+      }
+
+      .underline {
+        width: 78%;
+        height: 4px;
+        background: var(--accent);
+        transform-origin: left center;
+      }
+
+      #hook-underline {
+        width: 72%;
+      }
+
+      #resolve-underline {
+        width: 82%;
+      }
+
+      .status-shell {
+        position: absolute;
+        right: 92px;
+        bottom: 64px;
+        left: 92px;
+        height: 14px;
+        overflow: hidden;
+        border: 1px solid var(--accent);
+      }
+
+      .status-fill {
+        width: 100%;
+        height: 100%;
+        background: var(--accent);
+        transform-origin: left center;
+      }
+    </style>
+    <script src="./assets/vendor/gsap-3.14.2.min.js"></script>
+  </head>
+  <body>
+    <div
+      id="stage"
+      data-composition-id="youtube-upload-diagnostic"
+      data-start="0"
+      data-duration="4"
+      data-fps="30"
+      data-width="1920"
+      data-height="1080"
+    >
+      <div
+        id="diagnostic-clip"
+        class="clip"
+        data-start="0"
+        data-duration="4"
+        data-track-index="1"
+      >
+        <div class="frame-fill"></div>
+        <div class="safe-shell">
+          <div class="diagnostic-panel">
+            <span class="corner corner-nw"></span>
+            <span class="corner corner-ne"></span>
+            <span class="corner corner-sw"></span>
+            <span class="corner corner-se"></span>
+
+            <div class="copy-stage">
+              <section id="scene-hook" class="scene" aria-label="RESUMEN2">
+                <div id="hook-line" class="copy-line">
+                  <span id="hook-scramble-a" class="decode-token scramble" aria-hidden="true"></span>
+                  <span id="hook-scramble-b" class="decode-token scramble" aria-hidden="true"></span>
+                  <span id="hook-final" class="decode-token">RESUMEN2</span>
+                </div>
+                <div id="hook-underline" class="underline"></div>
+              </section>
+
+              <section id="scene-build" class="scene" aria-label="YOUTUBE API TEST">
+                <div id="build-line" class="copy-line">
+                  <span id="word-youtube" class="copy-word">YOUTUBE</span>
+                  <span class="word-gap" aria-hidden="true"></span>
+                  <span id="word-api" class="copy-word accent-word">API</span>
+                  <span class="word-gap" aria-hidden="true"></span>
+                  <span id="word-test" class="copy-word">TEST</span>
+                </div>
+                <div id="build-underline" class="underline"></div>
+              </section>
+
+              <section id="scene-resolve" class="scene" aria-label="PRIVATE UPLOAD">
+                <div id="resolve-line" class="copy-line">
+                  <span id="word-private" class="copy-word accent-word">PRIVATE</span>
+                  <span class="word-gap" aria-hidden="true"></span>
+                  <span id="word-upload" class="copy-word">UPLOAD</span>
+                </div>
+                <div id="resolve-underline" class="underline"></div>
+              </section>
+            </div>
+
+            <div class="status-shell" aria-hidden="true">
+              <div id="status-fill" class="status-fill"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        window.__timelines = window.__timelines || {};
+
+        function mulberry32(seed) {
+          return function () {
+            seed |= 0;
+            seed = (seed + 0x6d2b79f5) | 0;
+            var value = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+            value = (value + Math.imul(value ^ (value >>> 7), 61 | value)) ^ value;
+            return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+          };
+        }
+
+        function scrambleText(text, seed) {
+          var alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+          var rng = mulberry32(seed);
+          var output = "";
+          for (var index = 0; index < text.length; index += 1) {
+            output += alphabet[Math.floor(rng() * alphabet.length)];
+          }
+          return output;
+        }
+
+        document.getElementById("hook-scramble-a").textContent = scrambleText("RESUMEN2", 2207);
+        document.getElementById("hook-scramble-b").textContent = scrambleText("RESUMEN2", 8081);
+
+        var tl = gsap.timeline({ paused: true });
+
+        tl.fromTo("#scene-hook", { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.03, ease: "none" }, 0);
+        tl.fromTo(
+          "#hook-scramble-a",
+          { autoAlpha: 1 },
+          { autoAlpha: 1, duration: 0.099, ease: "none" },
+          0,
+        );
+        tl.to("#hook-scramble-a", { autoAlpha: 0, duration: 0.001, ease: "none" }, 0.099);
+        tl.fromTo(
+          "#hook-scramble-b",
+          { autoAlpha: 0 },
+          { autoAlpha: 1, duration: 0.001, ease: "none" },
+          0.1,
+        );
+        tl.to("#hook-scramble-b", { autoAlpha: 0, duration: 0.001, ease: "none" }, 0.199);
+        tl.fromTo(
+          "#hook-final",
+          { autoAlpha: 0 },
+          { autoAlpha: 1, duration: 0.0667, ease: "power2.out" },
+          0.2,
+        );
+        tl.fromTo(
+          "#hook-underline",
+          { scaleX: 0 },
+          { scaleX: 1, duration: 0.2, ease: "power3.out" },
+          0.2667,
+        );
+        tl.to("#scene-hook", { autoAlpha: 0, duration: 0.12, ease: "power2.in" }, 0.68);
+
+        tl.fromTo(
+          "#scene-build",
+          { autoAlpha: 0 },
+          { autoAlpha: 1, duration: 0.001, ease: "none" },
+          0.8,
+        );
+        tl.fromTo(
+          "#word-youtube",
+          { autoAlpha: 0, x: -36, y: 8 },
+          { autoAlpha: 1, x: 0, y: 0, duration: 0.1833, ease: "power3.out" },
+          0.85,
+        );
+        tl.fromTo(
+          "#word-api",
+          { autoAlpha: 0, x: -30, y: 8 },
+          { autoAlpha: 1, x: 0, y: 0, duration: 0.22, ease: "power3.out" },
+          1.18,
+        );
+        tl.fromTo(
+          "#word-test",
+          { autoAlpha: 0, x: -30, y: 8 },
+          { autoAlpha: 1, x: 0, y: 0, duration: 0.22, ease: "power3.out" },
+          1.5133,
+        );
+        tl.fromTo(
+          "#build-underline",
+          { scaleX: 0 },
+          { scaleX: 1, duration: 0.2333, ease: "power3.out" },
+          1.7333,
+        );
+        tl.to(
+          "#word-test",
+          { scale: 1.06, duration: 0.12, ease: "sine.inOut", yoyo: true, repeat: 1 },
+          1.7333,
+        );
+        tl.to(
+          "#scene-build",
+          { autoAlpha: 0, x: 48, duration: 0.2667, ease: "power2.in" },
+          2.4,
+        );
+
+        tl.fromTo(
+          "#status-fill",
+          { scaleX: 0 },
+          { scaleX: 1, duration: 0.2333, ease: "power3.out" },
+          2.6667,
+        );
+        tl.fromTo(
+          "#scene-resolve",
+          { autoAlpha: 0, y: 32 },
+          { autoAlpha: 1, y: 0, duration: 0.3, ease: "power3.out" },
+          2.6667,
+        );
+        tl.fromTo(
+          "#resolve-underline",
+          { scaleX: 0 },
+          { scaleX: 1, duration: 0.2, ease: "power3.out" },
+          2.8667,
+        );
+        tl.to(
+          "#word-private",
+          {
+            textShadow: "0 0 28px var(--accent)",
+            duration: 0.15,
+            ease: "sine.inOut",
+            yoyo: true,
+            repeat: 1,
+          },
+          3.0667,
+        );
+        tl.to(
+          "#scene-resolve",
+          { scale: 1.012, duration: 0.075, ease: "sine.inOut", yoyo: true, repeat: 1 },
+          3.6,
+        );
+        tl.to("#scene-resolve", { autoAlpha: 0, duration: 0.25, ease: "power2.in" }, 3.75);
+
+        window.__timelines["youtube-upload-diagnostic"] = tl;
+        tl.seek(0);
+      })();
+    </script>
+  </body>
+</html>
