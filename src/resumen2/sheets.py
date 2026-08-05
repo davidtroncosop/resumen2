@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 import os
 import re
+import shutil
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -89,16 +90,26 @@ def list_channel_videos(channel_url: str, *, limit: int | None = None) -> list[C
     options = {
         "extract_flat": "in_playlist",
         "quiet": True,
-        "no_warnings": True,
+        "no_warnings": False,
         "skip_download": True,
     }
+    deno_path = shutil.which("deno")
+    node_path = shutil.which("node")
+    if deno_path:
+        options["js_runtimes"] = {"deno": {"path": deno_path}}
+    elif node_path:
+        options["js_runtimes"] = {"node": {"path": node_path}}
     videos: list[ChannelVideo] = []
     with yt_dlp.YoutubeDL(options) as downloader:
         playlist = downloader.extract_info(channel_url, download=False)
         entries = playlist.get("entries") if isinstance(playlist, dict) else None
         if not entries:
-            return []
+            raise ApiError(
+                "yt-dlp no encontro videos en el canal. Revisa la URL y el soporte "
+                "JavaScript de yt-dlp."
+            )
         entries = [entry for entry in entries if isinstance(entry, dict)]
+        LOGGER.info("Entradas encontradas en el canal: %d", len(entries))
         for index, entry in enumerate(entries, start=1):
             video_id = str(entry.get("id") or "").strip()
             if not video_id:
@@ -113,6 +124,11 @@ def list_channel_videos(channel_url: str, *, limit: int | None = None) -> list[C
             title = str(details.get("title") or entry.get("title") or video_id)
             videos.append(ChannelVideo(url=url, title=title, view_count=view_count))
             LOGGER.info("Video %d/%d: %s vistas", index, len(entries), view_count)
+    if not videos:
+        raise ApiError(
+            f"yt-dlp encontro {len(entries)} entradas, pero no pudo leer sus metadatos. "
+            "Revisa el log del workflow."
+        )
     videos = sorted(videos, key=lambda video: video.view_count, reverse=True)
     if limit is not None and limit > 0:
         return videos[:limit]

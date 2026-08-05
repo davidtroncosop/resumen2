@@ -41,13 +41,20 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install \
-            yt-dlp \
+            'yt-dlp[default]' \
             google-api-python-client \
             google-auth-httplib2 \
             google-auth-oauthlib \
             Pillow \
             python-dotenv \
             requests
+
+      - name: Instalar Deno para yt-dlp
+        run: |
+          if ! command -v deno >/dev/null 2>&1; then
+            curl -fsSL https://deno.land/install.sh | sh
+            echo "$HOME/.deno/bin" >> "$GITHUB_PATH"
+          fi
 
       - name: Preparar cuenta de servicio
         env:
