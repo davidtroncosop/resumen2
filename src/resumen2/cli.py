@@ -12,6 +12,7 @@ from .config import Settings
 from .errors import Resumen2Error
 from .minimax import MiniMaxModelQuota, fetch_token_plan_status
 from .pipeline import PipelineOptions, run_pipeline
+from .sheets import GoogleSheetQueue, list_channel_videos, run_sheet_batch
 from .thumbnail import regenerate_job_thumbnails
 from .youtube import update_job_title, upload_job
 
@@ -130,6 +131,79 @@ def _parser() -> argparse.ArgumentParser:
         help="Validar disco, credenciales y dependencias sin consumir APIs",
     )
     auto_parser.add_argument("-v", "--verbose", action="store_true")
+
+    sheet_parser = subparsers.add_parser(
+        "sheet-auto",
+        help="Procesar URLs pendientes desde una hoja de Google Sheets",
+    )
+    sheet_parser.add_argument(
+        "--spreadsheet-id",
+        help="ID o URL de la hoja; por defecto GOOGLE_SHEETS_SPREADSHEET_ID",
+    )
+    sheet_parser.add_argument(
+        "--worksheet",
+        help="Nombre de la pestaña; por defecto GOOGLE_SHEETS_WORKSHEET",
+    )
+    sheet_parser.add_argument(
+        "--limit",
+        type=int,
+        default=1,
+        help="Cantidad de filas por ejecucion; 0 procesa todas las pendientes",
+    )
+    sheet_parser.add_argument(
+        "--visibility",
+        choices=("private", "unlisted", "public"),
+        default="private",
+        help="Visibilidad final de cada video",
+    )
+    sheet_parser.add_argument(
+        "--mode",
+        choices=("translate", "transcribe"),
+        default="translate",
+        help="translate produce narracion en ingles; transcribe conserva el idioma",
+    )
+    sheet_parser.add_argument("--language", help="Idioma de la fuente en modo transcribe")
+    sheet_parser.add_argument("--target-seconds", type=float, default=60.0)
+    sheet_parser.add_argument("--workers", type=int, default=3)
+    sheet_parser.add_argument("--processing-timeout", type=int, default=1800)
+    sheet_parser.add_argument("--link-timeout", type=int, default=120)
+    sheet_parser.add_argument(
+        "--no-thumbnail",
+        action="store_true",
+        help="Omitir generacion y aplicacion de miniatura",
+    )
+    sheet_parser.add_argument(
+        "--continue-on-error",
+        action="store_true",
+        help="Continuar con las siguientes filas despues de un fallo",
+    )
+    sheet_parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Mostrar filas pendientes sin marcar ni procesar",
+    )
+    sheet_parser.add_argument("-v", "--verbose", action="store_true")
+
+    import_channel_parser = subparsers.add_parser(
+        "sheet-import-channel",
+        help="Importar videos de un canal ordenados por visitas a Google Sheets",
+    )
+    import_channel_parser.add_argument("channel_url", help="URL del canal o de su pestaña /videos")
+    import_channel_parser.add_argument(
+        "--spreadsheet-id",
+        help="ID o URL de la hoja; por defecto GOOGLE_SHEETS_SPREADSHEET_ID",
+    )
+    import_channel_parser.add_argument(
+        "--worksheet",
+        help="Nombre de la pestaña; por defecto GOOGLE_SHEETS_WORKSHEET",
+    )
+    import_channel_parser.add_argument(
+        "--limit",
+        type=int,
+        default=0,
+        help="Cantidad de videos mas vistos; 0 importa todos",
+    )
+    import_channel_parser.add_argument("-v", "--verbose", action="store_true")
 
     doctor = subparsers.add_parser("doctor", help="Revisar dependencias y configuracion")
     doctor.add_argument("-v", "--verbose", action="store_true")
@@ -318,6 +392,8 @@ def main(argv: list[str] | None = None) -> int:
     if argv and argv[0] not in {
         "run",
         "auto",
+        "sheet-auto",
+        "sheet-import-channel",
         "doctor",
         "setup-tools",
         "minimax-status",
@@ -339,6 +415,56 @@ def main(argv: list[str] | None = None) -> int:
     for noisy_logger in ("groq", "openai", "httpx", "httpcore"):
         logging.getLogger(noisy_logger).setLevel(logging.WARNING)
     settings = Settings.load()
+
+    if args.command == "sheet-import-channel":
+        if args.limit < 0:
+            logging.error("--limit no puede ser negativo")
+            return 1
+        try:
+            videos = list_channel_videos(
+                args.channel_url,
+                limit=None if args.limit == 0 else args.limit,
+            )
+            queue = GoogleSheetQueue.from_settings(
+                settings,
+                spreadsheet_id_value=args.spreadsheet_id,
+                worksheet=args.worksheet,
+            )
+            added = queue.append_urls([video.url for video in videos])
+        except Exception as error:
+            logging.error("%s", error)
+            return 1
+        print(f"Videos ordenados: {len(videos)}")
+        print(f"URLs nuevas agregadas como pending: {added}")
+        return 0
+
+    if args.command == "sheet-auto":
+        try:
+            report = run_sheet_batch(
+                settings,
+                spreadsheet_id_value=args.spreadsheet_id,
+                worksheet=args.worksheet,
+                limit=args.limit,
+                visibility=args.visibility,
+                thumbnails=not args.no_thumbnail,
+                speech_mode=args.mode,
+                source_language=args.language,
+                target_seconds=args.target_seconds,
+                workers=args.workers,
+                processing_timeout_seconds=args.processing_timeout,
+                link_timeout_seconds=args.link_timeout,
+                continue_on_error=args.continue_on_error,
+                dry_run=args.dry_run,
+            )
+        except Exception as error:
+            logging.error("%s", error)
+            return 1
+        print(
+            "\nGoogle Sheets: "
+            f"seleccionadas={report.selected}, completadas={report.completed}, "
+            f"fallidas={report.failed}, omitidas={report.skipped}"
+        )
+        return 1 if report.failed else 0
 
     if args.command == "auto":
         options = AutomationOptions(

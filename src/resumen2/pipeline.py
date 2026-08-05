@@ -20,7 +20,7 @@ from .media import (
     probe_duration,
     require_media_tools,
 )
-from .metadata import VideoMetadata, build_metadata
+from .metadata import VideoMetadata, build_metadata, load_metadata
 from .speech import synthesize
 from .thumbnail import choose_best, generate_variants
 from .transcription import transcribe_chunks
@@ -168,9 +168,13 @@ def run_pipeline(options: PipelineOptions, settings: Settings) -> PipelineResult
         manifest["transcript"] = str(job_dir / "transcript" / "transcript.txt")
         write_json(manifest_path, manifest)
 
-        metadata = build_metadata(transcript, source.title, settings)
         metadata_path = job_dir / "metadata.json"
-        write_json(metadata_path, metadata.as_dict())
+        if metadata_path.is_file():
+            LOGGER.info("Reutilizando metadatos existentes: %s", metadata_path)
+            metadata = load_metadata(metadata_path)
+        else:
+            metadata = build_metadata(transcript, source.title, settings)
+            write_json(metadata_path, metadata.as_dict())
         manifest["metadata"] = str(metadata_path)
         write_json(manifest_path, manifest)
 
@@ -182,7 +186,15 @@ def run_pipeline(options: PipelineOptions, settings: Settings) -> PipelineResult
         LOGGER.info("5/8 Preparando cortes dinamicos")
         edit_source = source.path
         silence_removed = 0.0
-        if settings.dynamic_cuts:
+        compacted_video = job_dir / "video" / "compacted.mp4"
+        if options.resume_dir and "silence_removed_percent" in manifest:
+            silence_removed = float(manifest["silence_removed_percent"])
+            if silence_removed and compacted_video.is_file():
+                LOGGER.info("Reutilizando video compactado (%.2f%% de silencio removido)", silence_removed)
+                edit_source = compacted_video
+            else:
+                LOGGER.info("Reutilizando analisis de silencios (%.2f%% removido)", silence_removed)
+        elif settings.dynamic_cuts:
             source_duration = probe_duration(source.path, ffprobe)
             silences = detect_silences(
                 source.path,
@@ -204,7 +216,7 @@ def run_pipeline(options: PipelineOptions, settings: Settings) -> PipelineResult
             if silence_removed:
                 edit_source = compact_video(
                     source.path,
-                    job_dir / "video" / "compacted.mp4",
+                    compacted_video,
                     intervals,
                     ffmpeg=ffmpeg,
                 )

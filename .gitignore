@@ -8,8 +8,10 @@ __pycache__/
 .coverage
 htmlcov/
 output/
+.numba_cache/
 client_secrets.json
 .youtube_token.json
+google-sheets-service-account.json
 *.part
 *.ytdl
 

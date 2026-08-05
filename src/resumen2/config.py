@@ -101,6 +101,9 @@ class Settings:
     youtube_description: str = ""
     youtube_tags: tuple[str, ...] = ()
 
+    google_sheets_spreadsheet_id: str = ""
+    google_sheets_worksheet: str = "Sheet1"
+
     ffmpeg_path: Path | None = None
     ffprobe_path: Path | None = None
     deno_path: Path | None = None
@@ -184,6 +187,8 @@ class Settings:
             youtube_title=get("YOUTUBE_TITLE"),
             youtube_description=get("YOUTUBE_DESCRIPTION"),
             youtube_tags=tags,
+            google_sheets_spreadsheet_id=get("GOOGLE_SHEETS_SPREADSHEET_ID"),
+            google_sheets_worksheet=get("GOOGLE_SHEETS_WORKSHEET", "Sheet1"),
             ffmpeg_path=ffmpeg,
             ffprobe_path=ffprobe,
             deno_path=deno,

@@ -251,8 +251,18 @@ def compose_video(
     ffprobe: str,
     tolerance: float,
 ) -> tuple[float, float]:
-    video_duration = probe_duration(video, ffprobe)
     audio_duration = probe_duration(narration, ffprobe)
+    if output.is_file() and output.stat().st_size > 1024 * 1024:
+        try:
+            final_dur = probe_duration(output, ffprobe)
+            if final_dur > 0:
+                LOGGER.info("Reutilizando video compuesto existente: %s", output)
+                return audio_duration, final_dur
+        except Exception:
+            LOGGER.warning("Video existente %s incompleto o dañado; se re-renderizara.", output)
+            output.unlink(missing_ok=True)
+
+    video_duration = probe_duration(video, ffprobe)
     ratio = audio_duration / video_duration
     LOGGER.info(
         "Ajustando video %.2fs -> %.2fs (factor de tiempo %.4f)",

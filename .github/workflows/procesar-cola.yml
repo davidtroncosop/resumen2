@@ -1,0 +1,97 @@
+name: Procesar cola de videos
+
+on:
+  schedule:
+    - cron: "17,47 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: resumen2-google-sheet-queue
+  cancel-in-progress: false
+
+jobs:
+  process-one:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      FISH_AUDIO_API_KEY: ${{ secrets.FISH_AUDIO_API_KEY }}
+      FISH_AUDIO_VOICE_ID: ${{ secrets.FISH_AUDIO_VOICE_ID }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      GOOGLE_SHEETS_SPREADSHEET_ID: ${{ secrets.GOOGLE_SHEETS_SPREADSHEET_ID }}
+      GOOGLE_SHEETS_WORKSHEET: ${{ secrets.GOOGLE_SHEETS_WORKSHEET || 'Sheet1' }}
+      GOOGLE_SHEETS_SERVICE_ACCOUNT_FILE: ${{ github.workspace }}/.github-runtime/google-sheets-service-account.json
+      YOUTUBE_CLIENT_SECRETS_FILE: ${{ github.workspace }}/.github-runtime/client_secrets.json
+      YOUTUBE_TOKEN_FILE: ${{ github.workspace }}/.github-runtime/.youtube_token.json
+      OUTPUT_DIR: ${{ github.workspace }}/output
+      YOUTUBE_PRIVACY_STATUS: private
+      MINIMUM_FREE_SPACE_GB: "2"
+      KEEP_SOURCE_VIDEO: "false"
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v6
+
+      - name: Preparar Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Instalar FFmpeg y dependencias
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python -m pip install --upgrade pip
+          python -m pip install -e .
+
+      - name: Instalar Deno para yt-dlp
+        run: |
+          if ! command -v deno >/dev/null 2>&1; then
+            curl -fsSL https://deno.land/install.sh | sh
+            echo "$HOME/.deno/bin" >> "$GITHUB_PATH"
+          fi
+
+      - name: Preparar credenciales temporales
+        env:
+          GOOGLE_SHEETS_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SHEETS_SERVICE_ACCOUNT_JSON }}
+          GCP_CLIENT_SECRETS_JSON: ${{ secrets.GCP_CLIENT_SECRETS_JSON }}
+          YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+        run: |
+          set -euo pipefail
+          for required in \
+            GOOGLE_SHEETS_SERVICE_ACCOUNT_JSON \
+            GCP_CLIENT_SECRETS_JSON \
+            YOUTUBE_TOKEN_JSON \
+            GROQ_API_KEY \
+            FISH_AUDIO_API_KEY \
+            FISH_AUDIO_VOICE_ID \
+            OPENAI_API_KEY; do
+            if [ -z "${!required:-}" ]; then
+              echo "::error::Falta el Secret $required"
+              exit 1
+            fi
+          done
+          test -n "$GOOGLE_SHEETS_SPREADSHEET_ID" || {
+            echo "::error::Falta el Secret GOOGLE_SHEETS_SPREADSHEET_ID"
+            exit 1
+          }
+          mkdir -p .github-runtime
+          printf '%s' "$GOOGLE_SHEETS_SERVICE_ACCOUNT_JSON" \
+            > "$GOOGLE_SHEETS_SERVICE_ACCOUNT_FILE"
+          printf '%s' "$GCP_CLIENT_SECRETS_JSON" \
+            > "$YOUTUBE_CLIENT_SECRETS_FILE"
+          printf '%s' "$YOUTUBE_TOKEN_JSON" \
+            > "$YOUTUBE_TOKEN_FILE"
+
+      - name: Procesar una URL pendiente
+        run: |
+          set -euo pipefail
+          python main.py sheet-auto \
+            --limit 1 \
+            --visibility private \
+            --continue-on-error \
+            --verbose

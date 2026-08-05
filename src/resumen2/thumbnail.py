@@ -731,6 +731,8 @@ def _font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
         "/System/Library/Fonts/Supplemental/Impact.ttf",
         "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
         "/Library/Fonts/Montserrat-ExtraBold.ttf",
+        r"C:\Windows\Fonts\impact.ttf",
+        r"C:\Windows\Fonts\arialbd.ttf",
         "DejaVuSans-Bold.ttf",
     )
     for candidate in candidates:
@@ -859,7 +861,7 @@ def _draw_label(
     draw = ImageDraw.Draw(canvas)
     x, y, width, height = box
     font: ImageFont.FreeTypeFont | ImageFont.ImageFont = _font(64)
-    for size in range(118, 59, -4):
+    for size in range(126, 43, -2):
         candidate = _font(size)
         bounds = draw.textbbox((0, 0), label, font=candidate, stroke_width=9)
         if bounds[2] - bounds[0] <= width and bounds[3] - bounds[1] <= height:
@@ -952,11 +954,11 @@ def apply_contextual_thumbnail_overlay(
 
     accent = (255, 220, 45)
     if target_side == "right":
-        _draw_label(canvas, chosen_label, (865, 24, 390, 125), accent)
-        _draw_arrow(canvas, (885, 150), (975, 245), accent)
+        _draw_label(canvas, chosen_label, (675, 12, 585, 175), accent)
+        _draw_arrow(canvas, (925, 190), (1040, 300), accent)
     else:
-        _draw_label(canvas, chosen_label, (25, 24, 390, 125), accent)
-        _draw_arrow(canvas, (385, 150), (300, 245), accent)
+        _draw_label(canvas, chosen_label, (20, 12, 585, 175), accent)
+        _draw_arrow(canvas, (355, 190), (240, 300), accent)
 
     raw_output.parent.mkdir(parents=True, exist_ok=True)
     canvas.convert("RGB").save(raw_output, format="PNG", optimize=True)
@@ -1264,6 +1266,9 @@ def _magazine_variants(
     model_home = settings.output_dir / ".models" / "rembg"
     model_home.mkdir(parents=True, exist_ok=True)
     os.environ["U2NET_HOME"] = str(model_home)
+    numba_cache = settings.output_dir / ".models" / "numba"
+    numba_cache.mkdir(parents=True, exist_ok=True)
+    os.environ["NUMBA_CACHE_DIR"] = str(numba_cache)
     try:
         from rembg import new_session, remove
 

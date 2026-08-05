@@ -190,6 +190,77 @@ miniaturas. Si una API falla, reanuda el mismo trabajo y reutiliza transcripcion
 resumen2 video.mp4 --resume output/20260715-120000-video
 ```
 
+### Cola de URLs en Google Sheets
+
+Puedes usar una hoja como cola para que cada URL se procese una sola vez. En la fila 1 crea estas
+cabeceras:
+
+```text
+url | status | started_at | finished_at | job_dir | youtube_url | error | attempts
+```
+
+Agrega las URLs desde la fila 2 y deja `status` vacio o usa `pending`. El comando marca cada fila como
+`processing`, y al terminar como `done` o `error`. Las filas `done` se omiten en ejecuciones futuras;
+para reintentar una fila fallida cambia manualmente su estado a `retry`.
+
+Configura el ID o URL de la hoja en `.env`:
+
+```dotenv
+GOOGLE_SHEETS_SPREADSHEET_ID=1abc...xyz
+GOOGLE_SHEETS_WORKSHEET=Sheet1
+```
+
+Comprueba primero qué filas tomaría sin consumir APIs:
+
+```bash
+resumen2 sheet-auto --dry-run
+```
+
+Procesa una fila por ejecución y publica inicialmente como privada:
+
+```bash
+resumen2 sheet-auto --limit 1 --visibility private
+```
+
+Para procesar todas las pendientes en una sola ejecución:
+
+```bash
+resumen2 sheet-auto --limit 0 --visibility private
+```
+
+En Google Colab, `sheet-auto` solicita autorización de Google Sheets en la sesión. Los videos y las
+salidas siguen dependiendo de `OUTPUT_DIR`; Google Sheets solo guarda el estado y los enlaces.
+
+El notebook `Resumen2_Colab.ipynb` incluye una celda para importar un canal de YouTube ordenado por
+visitas actuales. La celda agrega las URLs como `pending`, conserva el orden y evita duplicados; luego
+la celda `sheet-auto` las procesa de arriba hacia abajo.
+
+### GitHub Actions
+
+El repositorio incluye dos workflows:
+
+- `Importar canal a Google Sheets`: ejecútalo manualmente desde **Actions** para llenar la hoja con las
+  URLs del canal ordenadas por visitas.
+- `Procesar cola de videos`: se ejecuta manualmente o cada 30 minutos y procesa una sola fila pendiente.
+
+Configura estos Secrets en el repositorio. Nunca subas los JSON al código:
+
+```text
+GROQ_API_KEY
+FISH_AUDIO_API_KEY
+FISH_AUDIO_VOICE_ID
+OPENAI_API_KEY
+GOOGLE_SHEETS_SPREADSHEET_ID
+GOOGLE_SHEETS_WORKSHEET       (opcional; por defecto Sheet1)
+GOOGLE_SHEETS_SERVICE_ACCOUNT_JSON
+GCP_CLIENT_SECRETS_JSON
+YOUTUBE_TOKEN_JSON
+```
+
+La cuenta de servicio debe tener acceso de editor a la hoja. `YOUTUBE_TOKEN_JSON` debe ser el token OAuth
+ya autorizado para YouTube; GitHub Actions no puede abrir el navegador para autorizarlo por primera vez.
+Los archivos JSON se crean únicamente durante la ejecución y el runner se elimina al terminar.
+
 ### Sincronizacion por escenas
 
 Despues del primer render puedes reconstruir un trabajo con bloques de narracion timestamped. Este
